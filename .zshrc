@@ -63,4 +63,6 @@ export PATH="$HOME/.local/bin:$PATH"
 # Add pyenv to $PATH
 export PYENV_ROOT="$HOME/.pyenv"
 [[ -d $PYENV_ROOT/bin ]] && export PATH="$PYENV_ROOT/bin:$PATH"
-eval "$(pyenv init - zsh)"
+if command -v pyenv > /dev/null; then
+	eval "$(pyenv init - zsh)"
+fi
