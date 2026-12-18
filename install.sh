@@ -530,6 +530,7 @@ do_symlink_gitignore() { do_symlink_one .gitignore; }
 
 GITCONFIG_INCLUDE="$REPO_DIR/.gitconfig"
 EXTRA_FILE="$HOME/.extra"
+SSH_CONFIG="$HOME/.ssh/config"
 SPACESHIP_THEME_LINK="$HOME/.oh-my-zsh/custom/themes/spaceship.zsh-theme"
 
 gitconfig_include_present() {
@@ -579,6 +580,33 @@ do_extra_file() {
 # Secretive Agent
 export SSH_AUTH_SOCK="$HOME/Library/Containers/com.maxgoedjen.Secretive.SecretAgent/Data/socket.ssh"
 export PATH="$HOME/.local/bin:$PATH"
+EOF
+}
+
+plan_ssh_config() {
+	# Only relevant on macOS: both the Secretive socket and the key exchange
+	# order being overridden are macOS-specific.
+	[ "$OS" = "macos" ] || return 0
+	local desc="Write $SSH_CONFIG with Secretive IdentityAgent + post-quantum KexAlgorithms"
+	if [ ! -e "$SSH_CONFIG" ] && [ ! -L "$SSH_CONFIG" ]; then
+		planned_action "Config" "do_ssh_config" "$desc" "new"
+	elif grep -qi '^[[:space:]]*KexAlgorithms[[:space:]=].*mlkem' "$SSH_CONFIG" 2>/dev/null; then
+		planned_action "Config" "do_ssh_config" "$desc" "skip: already present"
+	else
+		planned_action "Config" "do_ssh_config" "$desc" "skip: $SSH_CONFIG exists without ML-KEM KexAlgorithms, add it by hand"
+	fi
+}
+
+do_ssh_config() {
+	[ "$OS" = "macos" ] || return 0
+	if [ -e "$SSH_CONFIG" ] || [ -L "$SSH_CONFIG" ]; then return 0; fi
+	# Apple's /etc/ssh/crypto.conf puts ecdh-sha2-nistp256 first, which beats
+	# OpenSSH's post-quantum default. The user config is read first and wins;
+	# ^ prepends, so hosts without ML-KEM still fall back.
+	(umask 077 && mkdir -p "$(dirname "$SSH_CONFIG")" && cat > "$SSH_CONFIG") <<'EOF'
+Host *
+	IdentityAgent ~/Library/Containers/com.maxgoedjen.Secretive.SecretAgent/Data/socket.ssh
+	KexAlgorithms ^mlkem768x25519-sha256
 EOF
 }
 
@@ -714,6 +742,7 @@ register_plan() {
 	plan_spaceship_theme_link
 	plan_gitconfig_include
 	plan_extra_file
+	plan_ssh_config
 	plan_linux_brew_shellenv
 }
 

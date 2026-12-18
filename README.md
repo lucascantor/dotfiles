@@ -46,6 +46,8 @@ For PATH additions or other settings that shouldn't live in this repo, drop them
 
 Both are sourced by `.zshrc` if present.
 
+On macOS, the installer also seeds `~/.ssh/config` with the Secretive agent socket and post-quantum key exchange. It will never overwrite an existing one.
+
 ## Contributing Workflow
 
 See this repo's contributing workflow [here](./CONTRIBUTING.md).
